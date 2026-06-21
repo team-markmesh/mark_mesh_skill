@@ -30,6 +30,14 @@ Notable fields by resource:
 - **`list_organisations`** → `id`, `name`, `is_sandbox`. Returns the key's own
   org (and managed orgs for partner/agency keys).
 
+> **Argument shape:** `search_office`, `import_filing_from_office` and
+> `refresh_filing_from_office` are generic actions, so their arguments are
+> nested under an `input` object — e.g.
+> `{"name":"search_office","arguments":{"input":{"query":"acme"}}}`. The tool's
+> JSON schema declares this (`required: ["input"]`), so MCP clients (Claude)
+> build the call correctly on their own; only hand-written requests need to add
+> the wrapper. The read tools (`list_*`) take their params flat.
+
 ## `search_office`
 
 Cross-office trademark search. **Read-only** — nothing is persisted.
