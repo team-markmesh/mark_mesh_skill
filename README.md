@@ -100,8 +100,14 @@ the API deliberately returns neither.
 - **Not legal advice.** MarkMesh returns trademark data with its provenance.
   Whether a mark is available to use is a legal judgement for a qualified
   professional, and the conflict tool returns no verdict by design.
-- **Sandbox**: a `mm_test_*` key works against isolated sandbox data, with
-  office calls routed to test endpoints.
+- **Sandbox**: a `mm_test_*` key gets its own isolated **portfolio** —
+  trademarks, filings, clients and watches are separate from any live
+  organisation. **Office search is not sandboxed**: `search_office` and
+  `search_conflicts` read the same public register corpus a live key does,
+  so a sandbox search returns real marks, not fixtures. That is deliberate
+  (registers are public data, not tenant data) and it means you can
+  evaluate real cross-office coverage before you pay. Only calls that go
+  out to a live office adapter are routed to test endpoints.
 
 ## Support
 

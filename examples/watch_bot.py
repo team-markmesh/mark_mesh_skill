@@ -155,7 +155,10 @@ def cmd_poll(api_key):
     next_since = datetime.now(timezone.utc).isoformat()
 
     print(f"Changes since {since}\n")
-    result = call_tool("watch_changes_since", {"since": since}, api_key)
+    # `since` is an ACTION ARGUMENT, so it goes inside `input` — passing it
+    # flat returns "since: is required", which reads as though you omitted
+    # it. See the argument-shape table in reference/tools.md.
+    result = call_tool("watch_changes_since", {"input": {"since": since}}, api_key)
     watches = result if isinstance(result, list) else result.get("results", result)
 
     if not watches:
