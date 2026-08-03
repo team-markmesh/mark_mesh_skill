@@ -1,23 +1,66 @@
-# MarkMesh MCP — manage trademarks from your AI assistant
+# MarkMesh MCP — trademark data your agent can cite
 
-Connect Claude (Desktop or Code) — or any [Model Context
-Protocol](https://modelcontextprotocol.io) client — to your **MarkMesh**
-trademark portfolio. Ask about your marks, filings and renewal deadlines in
-plain language, run cross-office trademark searches, and import filings from
-national offices, all scoped to your organisation.
+Connect Claude (Desktop or Code), or any [Model Context
+Protocol](https://modelcontextprotocol.io) client, to **MarkMesh**: a
+normalised trademark corpus across 30+ national and regional registers.
 
-> Built for trademark lawyers, agencies and IP teams who already use MarkMesh
-> and want their portfolio one question away inside their assistant.
+Three things this gives an agent that a wrapper around office APIs cannot:
+
+- **Provenance on every record.** Which register it came from, when we fetched
+  it, and a link to that office's own entry where the office publishes one.
+  Your agent cites us, we cite the register.
+- **Monitoring, not just search.** Register a watch and poll what changed.
+  Monitoring needs something persistent to compare against, and a pass-through
+  proxy holds nothing between calls.
+- **Predictable lookups.** Most registers are served from our own store, so a
+  lookup doesn't wait on an office API. Where we do query an office live, the
+  response says so. See the [live coverage table](https://markmesh.com/data).
+
+> For trademark lawyers and IP teams who want their portfolio one question
+> away, and for builders putting trademark data underneath their own product.
 
 ## Quickstart
 
-1. **Get an API key** — in MarkMesh, go to *Developers → API keys* and create
-   one (`mm_test_…` to experiment, `mm_live_…` for your real portfolio).
+1. **Get an API key** — in MarkMesh, go to *Developers → API keys*
+   (`mm_test_…` to experiment, `mm_live_…` for a real portfolio).
 2. **Add the connector** — point your client at
-   `https://<your-markmesh-host>/api/v1/mcp` with header
+   `https://markmesh.com/api/v1/mcp` with header
    `Authorization: Bearer <your-key>`. Full steps in **[SETUP.md](SETUP.md)**.
-3. **Ask** — restart your client and try *"What trademark renewals are coming
-   up?"* or *"Search EUIPO and DPMA for ACME."*
+3. **Ask** — restart your client and try one of the questions below.
+
+## Thirty seconds in
+
+Once connected, this is the shape of a real exchange:
+
+```
+You:  Is "Kestrel" already taken in software, in the EU and UK?
+
+Claude: I checked EUIPO and UKIPO for classes 9 and 42.
+
+        Three candidates, closest first:
+
+        KESTREL      EUIPO  018745231  registered
+          text similarity 1.00 · shares classes 9, 42 · same territory
+          https://euipo.europa.eu/eSearch/#details/trademarks/018745231
+          (from our corpus, fetched 30 Jul 2026)
+
+        KESTRAL      UKIPO  UK00003891234  registered
+          text similarity 0.94 · shares class 9 · same territory
+          https://trademarks.ipo.gov.uk/...
+
+        KESTREL LABS EUIPO  018991002  pending
+          text similarity 0.72 · shares class 42 · same territory
+
+        Both offices answered, so nothing is missing from this run.
+
+        I can't tell you whether the name is clear to use. That turns on
+        how the goods and services are worded and whether these marks are
+        actually in use, which needs a qualified professional. Want me to
+        watch the pending one for status changes?
+```
+
+Note what it does **not** say. There's no risk score and no verdict, because
+the API deliberately returns neither.
 
 ## What you can ask
 
@@ -25,38 +68,46 @@ national offices, all scoped to your organisation.
 |---|---|
 | "List my trademarks for client Acme." | `list_trademarks`, `list_clients` |
 | "What's expiring in the next 90 days?" | `list_filings` (deadline fields) |
-| "Is ACME already registered in the EU?" | `list_trademarks` + `search_office` |
 | "Search USPTO and EUIPO for 'orbital'." | `search_office` |
+| "Does 'Kestrel' conflict with anything in class 9?" | `search_conflicts` |
 | "Import EU trademark 018xxxxxx for Acme." | `import_filing_from_office` |
-| "Refresh the status of that filing." | `refresh_filing_from_office` |
+| "Tell me if that filing's status changes." | `create_watch` |
+| "What changed since Monday?" | `watch_changes_since` |
+
+## Build on it
+
+- **[examples/watch_bot.py](examples/watch_bot.py)** — a complete monitoring
+  bot in one file, standard library only. Fork it.
+- **[SKILL.md](SKILL.md)** — the agent skill: drop it in a Claude Code skills
+  dir, or use it as guidance for any MCP client.
+- **[reference/tools.md](reference/tools.md)** — full tool + argument
+  reference, including what every response guarantees.
+- **[SETUP.md](SETUP.md)** — get a key and wire up Claude Desktop / Claude Code.
+- **[llms.txt](https://markmesh.com/llms.txt)** — machine-readable summary of
+  the whole surface.
 
 ## Capabilities & limits
 
-- **Read** your trademarks, filings (with renewal/expiry deadlines), clients
-  and organisations.
-- **Search** national/regional offices (USPTO, EUIPO, DPMA, and more) for
-  marks — without saving anything.
-- **Import** a filing from an office into your portfolio, and **refresh** an
-  existing filing's office-sourced data.
-- **Scoped & safe**: every request is limited to your organisation, charged to
-  your API key's rate limit, and gated by the same permissions as the MarkMesh
-  app. There are **no delete/overwrite tools** over MCP — destructive edits stay
-  in the web app.
-- **Sandbox**: a `mm_test_*` key works against isolated sandbox data with
-  office calls routed to test endpoints — ideal for trying things safely.
-
-## Docs
-
-- **[SETUP.md](SETUP.md)** — get a key and wire up Claude Desktop / Claude Code.
-- **[SKILL.md](SKILL.md)** — the agent skill (drop into a Claude Code skills
-  dir, or use as guidance for any MCP client).
-- **[reference/tools.md](reference/tools.md)** — full tool + argument reference.
+- **Read** trademarks, filings (with renewal/expiry deadlines), clients and
+  organisations.
+- **Search** registers for marks, and run **conflict research** against a
+  shortlist of names, scoped by Nice class.
+- **Import** a filing into the portfolio, and **refresh** an existing one.
+- **Watch** a filing and poll what changed.
+- **Scoped & safe**: every request is limited to the key's organisation and
+  gated by the same permissions as the app. There are **no delete tools** over
+  MCP; destructive edits stay in the web app.
+- **Not legal advice.** MarkMesh returns trademark data with its provenance.
+  Whether a mark is available to use is a legal judgement for a qualified
+  professional, and the conflict tool returns no verdict by design.
+- **Sandbox**: a `mm_test_*` key works against isolated sandbox data, with
+  office calls routed to test endpoints.
 
 ## Support
 
 Questions or a key that won't connect → your MarkMesh administrator, or the
-*Developers* section of the app. Found a bug in this skill/doc → open an issue
-on this repo.
+*Developers* section of the app. Found a bug in this skill or these docs →
+open an issue on this repo.
 
 ---
 

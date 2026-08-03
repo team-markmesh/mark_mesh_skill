@@ -38,23 +38,121 @@ Notable fields by resource:
 > build the call correctly on their own; only hand-written requests need to add
 > the wrapper. The read tools (`list_*`) take their params flat.
 
+## What every record carries
+
+Before the individual tools: every record returned by any tool carries a
+`provenance` object.
+
+| Field | Meaning |
+|---|---|
+| `office` / `jurisdiction` | Which register the record came from. |
+| `served_from` | `local` = served from MarkMesh's own corpus (fast, no dependency on the office being reachable). `external` = fetched from that office during this call. `customer_record` = you authored it; no office attested to it. |
+| `fetched_at` | When that data was captured. Use it to say how fresh an answer is. |
+| `citation.kind` | `office_record` → deep link to THIS record, safe to cite. `office_portal` → the office publishes no per-record page, the link is only its search form, **do not cite it as a specific mark**. `unavailable` → no public URL held. |
+| `citation.url` | The URL, or `null`. |
+
+Cross-office calls additionally return an `offices` map with `attempted`,
+`succeeded`, `failed` and `timed_out`. **An office that did not answer is not
+an office that found nothing** — both produce an empty list, and only this map
+distinguishes them.
+
 ## `search_office`
 
-Cross-office trademark search. **Read-only** — nothing is persisted.
+Cross-office trademark search. **Read-only** — nothing is persisted. The
+office fan-out is one call, not one call per office.
 
 | Param | Type | Required | Notes |
 |---|---|---|---|
 | `query` | string | yes | The mark text. Min 2 characters. |
 | `offices` | array of string | no | ISO codes, e.g. `["EU","DE","US"]`. Empty/omitted → a small default set (rate-limit protection). |
+| `nice_classes` | array of integer | no | Scope to Nice classes 1-45. |
 | `limit` | integer | no | Per-office page size (default 25, max 100). |
 
-Returns a list of result objects: `office`, `mark_text`, `mark_type`,
-`application_number`, `registration_number`, `publication_number`, `status`,
-`owner_name`, `representative_name`, `filing_date`, `registration_date`,
-`publication_date`, `expiry_date`, `nice_classes`, `vienna_classes`.
+> **Changed:** this used to return a bare list. It now returns an object:
+> `results` (the list, each entry carrying `provenance`), `served_from` (the
+> tier that answered most of the call), and `offices` (the health map above).
 
-> Some offices may time out while others succeed — treat results as a merged
-> best-effort set, not a guarantee of completeness.
+Each result: `office`, `mark_text`, `mark_type`, `application_number`,
+`registration_number`, `publication_number`, `status`, `owner_name`,
+`representative_name`, `filing_date`, `registration_date`, `publication_date`,
+`expiry_date`, `nice_classes`, `vienna_classes`, `provenance`.
+
+**On `nice_classes`:** it scopes MarkMesh's own corpus. Marks whose classes we
+don't hold are still returned rather than silently dropped, because for
+clearance a missing conflict is worse than an extra candidate. Offices queried
+live can't be class-filtered, so a `served_from: external` result may carry
+other classes. Read `nice_classes` on each result.
+
+## `search_conflicts`
+
+Conflict research for clearance. **Returns no verdict and no combined score.**
+
+| Param | Type | Required | Notes |
+|---|---|---|---|
+| `names` | array of string | yes | Shortlist of candidate names, **max 5 per call**. Each min 2 characters. |
+| `nice_classes` | array of integer | no | The classes you intend to trade in. |
+| `offices` | array of string | no | ISO codes. |
+| `limit` | integer | no | Per-office page size. |
+
+Returns `candidates_by_name` (keyed by each name you passed), `names`,
+`nice_classes`, `offices` (health map, merged across the whole call), and a
+`disclaimer`.
+
+Each candidate carries the overlap signals **separately**:
+
+| Field | Meaning |
+|---|---|
+| `text_similarity` | 0.0-1.0, Jaro distance on mark text. **No phonetics, no transliteration, no figurative similarity.** A low score means "not textually close", not "no conflict". |
+| `shared_nice_classes` | The classes that actually intersect (the list, not a count). |
+| `same_jurisdiction` | Whether it sits in a territory you asked about. |
+| `provenance` | As above. |
+
+There is deliberately no `conflict_score`, no `risk`, and no
+`clear`/`available` field, and you should not compute one. A single number
+gets read as a risk percentage and acted on, which is a legal opinion. Whether
+a mark is available to use depends on how goods and services are worded,
+whether marks are genuinely in use, and how a registry has treated similar
+marks. None of that is in this API.
+
+## Watch tools
+
+Monitoring. `create_watch` and `update_watch_recipient` write; the others
+read. **There is no delete tool** — a watch can be started and re-targeted but
+not removed over MCP.
+
+### `list_watches`
+
+Active watches for the key's organisation. Supports the shared read params.
+Each row carries the watched `filing`, including its `provenance`.
+
+### `create_watch`
+
+| Param | Type | Required | Notes |
+|---|---|---|---|
+| `filing_id` | uuid | yes | The filing to watch. Must be in your organisation. |
+| `recipient_mode` | string | yes | `all_members` or `specific_user`. |
+| `recipient_user_id` | uuid | with `specific_user` | Must be a member of the same organisation. |
+
+There is no way to notify an address your organisation doesn't own.
+
+### `update_watch_recipient`
+
+Same recipient rules; targets an existing watch by id.
+
+### `watch_changes_since`
+
+The polling primitive. An agent polls; it doesn't own an inbox.
+
+| Param | Type | Required | Notes |
+|---|---|---|---|
+| `since` | timestamp | yes | Pass the time of your last poll. |
+
+Returns only the watches whose filing recorded events **after** `since`, each
+loaded with just those new events (not the filing's whole history). An empty
+result means nothing changed, **not** that the watch is broken.
+
+Stamp your next `since` *before* issuing the call, not after, or events
+recorded while the request is in flight are skipped.
 
 ## `import_filing_from_office`
 
