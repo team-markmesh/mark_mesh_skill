@@ -24,8 +24,12 @@ local fallback; there is no local data.
 - Every tool runs as the **API key's organisation**. You only ever see that
   org's data — never assume you can reach another firm's or client's records.
 - Two key types: **`mm_live_*`** → real production portfolio;
-  **`mm_test_*`** → sandbox (isolated test data, office calls routed to
-  sandbox endpoints). Tell the user which one is active if it matters.
+  **`mm_test_*`** → sandbox. Tell the user which one is active if it
+  matters. The sandbox isolates the **portfolio** (trademarks, filings,
+  clients, watches), NOT office search: `search_office` and
+  `search_conflicts` read the same public register corpus either way, so
+  a sandbox search returns real marks. Do not tell a user their sandbox
+  search results are fake.
 - Calls count against the key's rate limit (live ~300/min, test ~60/min) —
   the same budget as the REST API. Don't poll in tight loops; batch your
   reasoning and make deliberate calls.

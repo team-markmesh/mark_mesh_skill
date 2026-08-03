@@ -30,13 +30,44 @@ Notable fields by resource:
 - **`list_organisations`** → `id`, `name`, `is_sandbox`. Returns the key's own
   org (and managed orgs for partner/agency keys).
 
-> **Argument shape:** `search_office`, `import_filing_from_office` and
-> `refresh_filing_from_office` are generic actions, so their arguments are
-> nested under an `input` object — e.g.
-> `{"name":"search_office","arguments":{"input":{"query":"acme"}}}`. The tool's
-> JSON schema declares this (`required: ["input"]`), so MCP clients (Claude)
-> build the call correctly on their own; only hand-written requests need to add
-> the wrapper. The read tools (`list_*`) take their params flat.
+## Argument shape: flat or wrapped in `input`
+
+Some tools take their arguments **flat**; others need them nested under an
+`input` object. Getting it wrong returns `"<field>: is required"`, which
+looks like you omitted the field rather than misplaced it.
+
+MCP clients (including Claude) read the tool's JSON schema and build the
+call correctly on their own. **This table is for hand-written requests**,
+and for debugging when a call comes back demanding a field you did pass.
+
+| Tool | Shape |
+|---|---|
+| `list_trademarks`, `list_filings`, `list_clients`, `list_organisations`, `list_watches` | **flat** — `filter`, `sort`, `limit`, `offset` |
+| `refresh_filing_from_office` | **flat** — `id` |
+| `update_watch_recipient` | **flat** — `id` plus the fields to change |
+| `search_office` | **`input`** |
+| `search_conflicts` | **`input`** |
+| `import_filing_from_office` | **`input`** |
+| `create_watch` | **`input`** |
+| `watch_changes_since` | **`input`** |
+
+The rule underneath it: a tool needs `input` when its action declares
+**arguments** (as opposed to plain attributes or an identity). That covers
+every generic action, and it also covers `watch_changes_since`, which is a
+read action whose `since` is an argument.
+
+```json
+// flat
+{"name": "list_filings", "arguments": {"filter": {"status": "registered"}}}
+
+// wrapped
+{"name": "watch_changes_since", "arguments": {"input": {"since": "2026-08-01T00:00:00Z"}}}
+```
+
+Verified against the live server on 2026-08-03. An earlier version of this
+note listed `refresh_filing_from_office` as needing `input` (it does not)
+and omitted `search_conflicts`, `create_watch` and `watch_changes_since`
+(which do).
 
 ## What every record carries
 
