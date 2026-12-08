@@ -15,8 +15,10 @@ trademark-management platform; this server exposes a customer's portfolio
 search/import as MCP tools, scoped to the API key's organisation.
 
 If the MarkMesh MCP tools are **not** available in this session, the server
-isn't configured — point the user to `SETUP.md` (get an API key from the
-MarkMesh app, add the connector to Claude Desktop, restart). Don't invent a
+isn't configured — point the user to `SETUP.md` (add
+`https://markmesh.com/mcp` as a connector; add an API key from the MarkMesh
+app for the full tool set, restart). Without a key only the public trademark
+search is available. Don't invent a
 local fallback; there is no local data.
 
 ## How auth & scoping work (read this first)

@@ -31,7 +31,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BASE_URL = os.environ.get("MARKMESH_BASE_URL", "https://markmesh.com")
-MCP_URL = f"{BASE_URL}/api/v1/mcp"
+MCP_URL = f"{BASE_URL}/mcp"
 
 # Where the last-seen timestamp lives. Passing this back as `since` is the
 # whole protocol: the server returns only what changed after it, so the bot

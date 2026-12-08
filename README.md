@@ -21,10 +21,11 @@ Three things this gives an agent that a wrapper around office APIs cannot:
 
 ## Quickstart
 
-1. **Get an API key** — in MarkMesh, go to *Developers → API keys*
-   (`mm_test_…` to experiment, `mm_live_…` for a real portfolio).
-2. **Add the connector** — point your client at
-   `https://markmesh.com/api/v1/mcp` with header
+1. **Add the connector** — point your client at `https://markmesh.com/mcp`.
+   No key needed to try the public trademark search.
+2. **Add a key for the full tool set** — create one in MarkMesh under
+   *API → Keys* (the Free plan includes 1,000 requests a month; `mm_test_…`
+   to experiment, `mm_live_…` for a real portfolio) and send it as
    `Authorization: Bearer <your-key>`. Full steps in **[SETUP.md](SETUP.md)**.
 3. **Ask** — restart your client and try one of the questions below.
 
@@ -111,8 +112,8 @@ the API deliberately returns neither.
 
 ## Support
 
-Questions or a key that won't connect → your MarkMesh administrator, or the
-*Developers* section of the app. Found a bug in this skill or these docs →
+Questions or a key that won't connect → your MarkMesh administrator, or
+*Send feedback* in the user menu of the app. Found a bug in this skill or these docs →
 open an issue on this repo.
 
 ---
