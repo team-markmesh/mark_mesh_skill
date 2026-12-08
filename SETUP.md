@@ -8,9 +8,11 @@ restarting the desktop client.
 
 ## What you need
 
-1. A MarkMesh account with portfolio access.
-2. Your MarkMesh instance URL (e.g. `https://markmesh.com`). The MCP
-   endpoint is that host + `/api/v1/mcp`.
+1. A MarkMesh account (the Free plan is enough to start). Without an
+   account you can still connect: the endpoint answers keyless with the
+   public trademark search only, rate-limited per IP.
+2. The MCP endpoint: `https://markmesh.com/mcp`. (The old
+   `/api/v1/mcp` path still works with a key, but use `/mcp`.)
 3. An MCP-capable client (Claude Desktop ≥ current, or Claude Code).
 
 ## Step 1 — Mint an API key (user action)
@@ -18,7 +20,7 @@ restarting the desktop client.
 The agent cannot create this; it must be done in the MarkMesh web app.
 
 1. Sign in to MarkMesh.
-2. Go to **Developers → API keys** (`/api/keys`).
+2. Go to **API → Keys** (`/api/keys`).
 3. **Create key**. Choose the environment:
    - **Live** (`mm_live_…`) — your real portfolio.
    - **Test** (`mm_test_…`) — sandbox data only; safe for experimenting.
@@ -45,7 +47,7 @@ the `Authorization` header. Edit `claude_desktop_config.json`
       "command": "npx",
       "args": [
         "-y", "mcp-remote",
-        "https://markmesh.com/api/v1/mcp",
+        "https://markmesh.com/mcp",
         "--header", "Authorization: Bearer mm_live_REPLACE_ME"
       ]
     }
@@ -59,14 +61,14 @@ Replace the host and key. Save, then **fully quit and reopen Claude Desktop**.
 
 If your Claude Desktop build supports remote connectors with custom headers:
 Settings → Connectors → **Add custom connector** → URL
-`https://markmesh.com/api/v1/mcp`, add header
+`https://markmesh.com/mcp`, add header
 `Authorization: Bearer mm_live_…`.
 
 ### Claude Code
 
 ```bash
 claude mcp add markmesh --transport http \
-  https://markmesh.com/api/v1/mcp \
+  https://markmesh.com/mcp \
   --header "Authorization: Bearer mm_live_REPLACE_ME"
 ```
 
@@ -78,8 +80,9 @@ you get an auth error:
 
 - **401 unauthorised** — key missing/typo'd, or the `Authorization` header
   isn't reaching the server (check the `--header` arg / connector config).
-- **403 / subscription** — the org has no active subscription; the API
-  surface (including MCP) is gated on it.
+- **402 / quota** — the organisation has used its monthly requests. Upgrade
+  or turn on top-ups under **Plan and billing**.
+- **429** — keyless use is rate-limited per IP; add a key.
 - **Empty results everywhere** — likely a `mm_test_*` (sandbox) key against an
   empty sandbox, or a live key in a brand-new org. Confirm which environment
   the key is for.
@@ -89,7 +92,7 @@ Then try `list_trademarks` and you're live.
 ## Security notes
 
 - The key carries the full read + safe-write surface of the MCP server for
-  its org. Rotate it in **Developers → API keys** if exposed; revoking is
+  its org. Rotate it in **API → Keys** if exposed; revoking is
   immediate.
 - There are **no destructive tools** over MCP (no delete/overwrite) — worst
   case a leaked key can read the org and import/refresh filings, not erase
