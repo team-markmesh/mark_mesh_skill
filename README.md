@@ -22,9 +22,10 @@ Three things this gives an agent that a wrapper around office APIs cannot:
 ## Quickstart
 
 1. **Add the connector** — point your client at `https://markmesh.com/mcp`.
-   No key needed to try the public trademark search.
+   No key needed to try the public trademark search (`search_trademarks`).
 2. **Add a key for the full tool set** — create one in MarkMesh under
-   *API → Keys* (the Free plan includes 1,000 requests a month; `mm_test_…`
+   *API → Keys* (the Free plan includes 1,000 requests a month, answered
+   from the MarkMesh index; `mm_test_…`
    to experiment, `mm_live_…` for a real portfolio) and send it as
    `Authorization: Bearer <your-key>`. Full steps in **[SETUP.md](SETUP.md)**.
 3. **Ask** — restart your client and try one of the questions below.
@@ -69,8 +70,9 @@ the API deliberately returns neither.
 |---|---|
 | "List my trademarks for client Acme." | `list_trademarks`, `list_clients` |
 | "What's expiring in the next 90 days?" | `list_filings` (deadline fields) |
-| "Search USPTO and EUIPO for 'orbital'." | `search_office` |
-| "Does 'Kestrel' conflict with anything in class 9?" | `search_conflicts` |
+| "Is there a trademark called 'orbital'?" | `search_trademarks` (no key needed) |
+| "Search USPTO and EUIPO for 'orbital'." | `search_trademark_offices` |
+| "Does 'Kestrel' conflict with anything in class 9?" | `search_trademark_conflicts` |
 | "Import EU trademark 018xxxxxx for Acme." | `import_filing_from_office` |
 | "Tell me if that filing's status changes." | `create_watch` |
 | "What changed since Monday?" | `watch_changes_since` |
@@ -89,12 +91,20 @@ the API deliberately returns neither.
 
 ## Capabilities & limits
 
+- **Without a key**: `search_trademarks`, a search of the MarkMesh index.
 - **Read** trademarks, filings (with renewal/expiry deadlines), clients and
   organisations.
 - **Search** registers for marks, and run **conflict research** against a
   shortlist of names, scoped by Nice class.
 - **Import** a filing into the portfolio, and **refresh** an existing one.
 - **Watch** a filing and poll what changed.
+- **Plans**: Free (1,000 requests a month) answers from the MarkMesh index.
+  Professional ($199 a month, 100,000 requests) adds asking offices live
+  from the search tools, importing a filing the index does not hold,
+  `refresh_filing_from_office`, and watches and webhooks (`create_watch`).
+  Search responses name the offices a paid plan would have asked live
+  (`offices.not_asked_live`), so an index-only answer never passes for a
+  live check.
 - **Scoped & safe**: every request is limited to the key's organisation and
   gated by the same permissions as the app. There are **no delete tools** over
   MCP; destructive edits stay in the web app.
@@ -103,8 +113,9 @@ the API deliberately returns neither.
   professional, and the conflict tool returns no verdict by design.
 - **Sandbox**: a `mm_test_*` key gets its own isolated **portfolio** —
   trademarks, filings, clients and watches are separate from any live
-  organisation. **Office search is not sandboxed**: `search_office` and
-  `search_conflicts` read the same public register corpus a live key does,
+  organisation. **Office search is not sandboxed**: `search_trademark_offices`
+  and `search_trademark_conflicts` read the same public register corpus a
+  live key does,
   so a sandbox search returns real marks, not fixtures. That is deliberate
   (registers are public data, not tenant data) and it means you can
   evaluate real cross-office coverage before you pay. Only calls that go
